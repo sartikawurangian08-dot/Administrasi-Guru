@@ -1,0 +1,6 @@
+{
+  "name": "GuruPro MPI — Media Pembelajaran Interaktif & Administrasi Guru",
+  "description": "Platform guru profesional dengan Media Pembelajaran Interaktif (MPI), unggah & pratinjau RPP (Word, PDF, PPT, dan lainnya), manajemen kelas, absensi, buku nilai, dan jurnal mengajar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

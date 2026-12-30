@@ -1,0 +1,254 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil dan preferensi aplikasi guru profesional (PII terisolasi khusus pemilik).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "schoolName": { "type": "string", "maxLength": 160 },
+        "nip": { "type": "string", "maxLength": 60 },
+        "mainSubject": { "type": "string", "maxLength": 100 },
+        "academicYear": { "type": "string", "maxLength": 20 },
+        "bgTheme": { "type": "string", "enum": ["aurora", "senja", "botani", "zamrud"] },
+        "bgSpeed": { "type": "string", "enum": ["tenang", "aktif", "jeda"] },
+        "sampleLoaded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "email", "schoolName", "nip", "mainSubject", "academicYear", "bgTheme", "bgSpeed", "sampleLoaded", "createdAt", "updatedAt"]
+    },
+    "ClassRoom": {
+      "title": "ClassRoom",
+      "description": "Data kelas yang diampu oleh guru.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "academicYear": { "type": "string", "maxLength": 20 },
+        "room": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 400 },
+        "studentCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "subject", "academicYear", "room", "description", "studentCount", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Siswa terdaftar pada subkoleksi kelas.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nis": { "type": "string", "maxLength": 40 },
+        "gender": { "type": "string", "enum": ["L", "P"] },
+        "parentPhone": { "type": "string", "maxLength": 30 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "classId", "name", "nis", "gender", "parentPhone", "notes", "createdAt", "updatedAt"]
+    },
+    "RppDocument": {
+      "title": "RppDocument",
+      "description": "Metadata dokumen RPP / Modul Ajar (Word, PDF, PPT, dll). File biner disimpan lokal di IndexedDB.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "className": { "type": "string", "maxLength": 80 },
+        "classId": { "type": "string", "maxLength": 128 },
+        "semester": { "type": "string", "enum": ["Ganjil", "Genap"] },
+        "academicYear": { "type": "string", "maxLength": 20 },
+        "meetingCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["Draf", "Siap Mengajar", "Terlaksana"] },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "fileExt": { "type": "string", "maxLength": 20 },
+        "fileType": { "type": "string", "maxLength": 120 },
+        "fileSize": { "type": "integer" },
+        "hasLocalFile": { "type": "boolean" },
+        "textPreview": { "type": "string", "maxLength": 15000 },
+        "objectives": { "type": "string", "maxLength": 1500 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "tags": { "type": "array" },
+        "linkedMpiId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "subject", "className", "classId", "semester", "academicYear", "meetingCount", "status", "fileName", "fileExt", "fileType", "fileSize", "hasLocalFile", "textPreview", "objectives", "notes", "tags", "linkedMpiId", "createdAt", "updatedAt"]
+    },
+    "MpiModule": {
+      "title": "MpiModule",
+      "description": "Modul Media Pembelajaran Interaktif (MPI) untuk presentasi kelas.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "className": { "type": "string", "maxLength": 80 },
+        "classId": { "type": "string", "maxLength": 128 },
+        "rppId": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 500 },
+        "themeColor": { "type": "string", "enum": ["teal", "indigo", "amber", "rose"] },
+        "slideCount": { "type": "integer" },
+        "presentationCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "subject", "className", "classId", "rppId", "description", "themeColor", "slideCount", "presentationCount", "createdAt", "updatedAt"]
+    },
+    "MpiSlide": {
+      "title": "MpiSlide",
+      "description": "Slide interaktif di dalam subkoleksi modul MPI.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mpiId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "order": { "type": "integer" },
+        "type": { "type": "string", "enum": ["materi", "kuis", "flashcard", "benar_salah", "diskusi"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "content": { "type": "string", "maxLength": 2000 },
+        "callout": { "type": "string", "maxLength": 500 },
+        "options": { "type": "array" },
+        "correctAnswer": { "type": "string", "maxLength": 200 },
+        "explanation": { "type": "string", "maxLength": 800 },
+        "flashFront": { "type": "string", "maxLength": 400 },
+        "flashBack": { "type": "string", "maxLength": 800 },
+        "timerSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mpiId", "order", "type", "title", "content", "callout", "options", "correctAnswer", "explanation", "flashFront", "flashBack", "timerSec", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Catatan absensi harian siswa per kelas.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "className": { "type": "string", "maxLength": 80 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Hadir", "Izin", "Sakit", "Alpha"] },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "classId", "className", "date", "studentId", "studentName", "status", "note", "createdAt", "updatedAt"]
+    },
+    "GradeEntry": {
+      "title": "GradeEntry",
+      "description": "Entri nilai siswa pada buku nilai guru.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "className": { "type": "string", "maxLength": 80 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["Tugas", "Kuis", "UH", "UTS", "UAS", "Proyek"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "score": { "type": "number" },
+        "kkm": { "type": "number" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "classId", "className", "studentId", "studentName", "subject", "category", "title", "score", "kkm", "date", "note", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Jurnal mengajar harian guru.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "classId": { "type": "string", "maxLength": 128 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "rppId": { "type": "string", "maxLength": 128 },
+        "rppTitle": { "type": "string", "maxLength": 160 },
+        "presentCount": { "type": "integer" },
+        "absentCount": { "type": "integer" },
+        "reflection": { "type": "string", "maxLength": 1200 },
+        "followUp": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["Terlaksana", "Tertunda"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "classId", "className", "subject", "topic", "rppId", "rppTitle", "presentCount", "absentCount", "reflection", "followUp", "status", "createdAt", "updatedAt"]
+    },
+    "ScheduleItem": {
+      "title": "ScheduleItem",
+      "description": "Jadwal mengajar mingguan guru.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "day": { "type": "string", "enum": ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"] },
+        "startTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "endTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "classId": { "type": "string", "maxLength": 128 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "room": { "type": "string", "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "day", "startTime", "endTime", "classId", "className", "subject", "room", "notes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil dan preferensi pribadi guru (hanya dapat diakses oleh pemilik UID)."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/ClassRoom" },
+      "description": "Daftar kelas milik guru."
+    },
+    "/classes/{classId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Daftar siswa di dalam suatu kelas."
+    },
+    "/rppDocuments/{rppId}": {
+      "schema": { "$ref": "#/entities/RppDocument" },
+      "description": "Metadata dokumen RPP/Modul Ajar milik guru."
+    },
+    "/mpiModules/{mpiId}": {
+      "schema": { "$ref": "#/entities/MpiModule" },
+      "description": "Daftar modul Media Pembelajaran Interaktif milik guru."
+    },
+    "/mpiModules/{mpiId}/slides/{slideId}": {
+      "schema": { "$ref": "#/entities/MpiSlide" },
+      "description": "Slide interaktif di dalam modul MPI."
+    },
+    "/attendanceRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Catatan kehadiran harian siswa per kelas."
+    },
+    "/grades/{gradeId}": {
+      "schema": { "$ref": "#/entities/GradeEntry" },
+      "description": "Entri nilai siswa milik guru."
+    },
+    "/journals/{journalId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Jurnal mengajar harian guru."
+    },
+    "/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ScheduleItem" },
+      "description": "Jadwal mengajar mingguan guru."
+    }
+  }
+}

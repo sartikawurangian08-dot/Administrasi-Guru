@@ -1,0 +1,454 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Security Primitives ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStr(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+
+    function isIntRange(v, minVal, maxVal) {
+      return v is int && v >= minVal && v <= maxVal;
+    }
+
+    function isNumRange(v, minVal, maxVal) {
+      return (v is int || v is float) && v >= minVal && v <= maxVal;
+    }
+
+    function isDateStr(v) {
+      return v is string && v.size() == 10 && v.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isTimeStr(v) {
+      return v is string && v.size() == 5 && v.matches('^\\d{2}:\\d{2}$');
+    }
+
+    function isValidStringArray(arr, maxSize) {
+      return arr is list && arr.size() <= maxSize && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function ownsParentClass(classId) {
+      return exists(/databases/$(database)/documents/classes/$(classId)) &&
+        get(/databases/$(database)/documents/classes/$(classId)).data.ownerId == request.auth.uid;
+    }
+
+    function ownsParentMpi(mpiId) {
+      return exists(/databases/$(database)/documents/mpiModules/$(mpiId)) &&
+        get(/databases/$(database)/documents/mpiModules/$(mpiId)).data.ownerId == request.auth.uid;
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidUserProfile(d) {
+      return d.keys().hasAll(['ownerId', 'displayName', 'email', 'schoolName', 'nip', 'mainSubject', 'academicYear', 'bgTheme', 'bgSpeed', 'sampleLoaded', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly(['ownerId', 'displayName', 'email', 'schoolName', 'nip', 'mainSubject', 'academicYear', 'bgTheme', 'bgSpeed', 'sampleLoaded', 'createdAt', 'updatedAt']) &&
+        d.ownerId == request.auth.uid &&
+        isValidId(d.ownerId) &&
+        isStr(d.displayName, 1, 120) &&
+        isStr(d.email, 0, 160) &&
+        isStr(d.schoolName, 0, 160) &&
+        isStr(d.nip, 0, 60) &&
+        isStr(d.mainSubject, 0, 100) &&
+        isStr(d.academicYear, 0, 20) &&
+        d.bgTheme in ['aurora', 'senja', 'botani', 'zamrud'] &&
+        d.bgSpeed in ['tenang', 'aktif', 'jeda'] &&
+        d.sampleLoaded is bool &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidClassRoom(d) {
+      return d.keys().hasAll(['ownerId', 'name', 'subject', 'academicYear', 'room', 'description', 'studentCount', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly(['ownerId', 'name', 'subject', 'academicYear', 'room', 'description', 'studentCount', 'createdAt', 'updatedAt']) &&
+        d.ownerId == request.auth.uid &&
+        isValidId(d.ownerId) &&
+        isStr(d.name, 1, 80) &&
+        isStr(d.subject, 1, 100) &&
+        isStr(d.academicYear, 0, 20) &&
+        isStr(d.room, 0, 60) &&
+        isStr(d.description, 0, 400) &&
+        isIntRange(d.studentCount, 0, 500) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidStudent(d, classId) {
+      return d.keys().hasAll(['ownerId', 'classId', 'name', 'nis', 'gender', 'parentPhone', 'notes', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly(['ownerId', 'classId', 'name', 'nis', 'gender', 'parentPhone', 'notes', 'createdAt', 'updatedAt']) &&
+        d.ownerId == request.auth.uid &&
+        d.classId == classId &&
+        isValidId(d.classId) &&
+        isStr(d.name, 1, 120) &&
+        isStr(d.nis, 0, 40) &&
+        d.gender in ['L', 'P'] &&
+        isStr(d.parentPhone, 0, 30) &&
+        isStr(d.notes, 0, 300) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidRppDocument(d) {
+      return d.keys().hasAll(['ownerId', 'title', 'subject', 'className', 'classId', 'semester', 'academicYear', 'meetingCount', 'status', 'fileName', 'fileExt', 'fileType', 'fileSize', 'hasLocalFile', 'textPreview', 'objectives', 'notes', 'tags', 'linkedMpiId', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly(['ownerId', 'title', 'subject', 'className', 'classId', 'semester', 'academicYear', 'meetingCount', 'status', 'fileName', 'fileExt', 'fileType', 'fileSize', 'hasLocalFile', 'textPreview', 'objectives', 'notes', 'tags', 'linkedMpiId', 'createdAt', 'updatedAt']) &&
+        d.ownerId == request.auth.uid &&
+        isValidId(d.ownerId) &&
+        isStr(d.title, 1, 160) &&
+        isStr(d.subject, 1, 100) &&
+        isStr(d.className, 0, 80) &&
+        isStr(d.classId, 0, 128) &&
+        d.semester in ['Ganjil', 'Genap'] &&
+        isStr(d.academicYear, 0, 20) &&
+        isIntRange(d.meetingCount, 1, 50) &&
+        d.status in ['Draf', 'Siap Mengajar', 'Terlaksana'] &&
+        isStr(d.fileName, 0, 200) &&
+        isStr(d.fileExt, 0, 20) &&
+        isStr(d.fileType, 0, 120) &&
+        isIntRange(d.fileSize, 0, 50000000) &&
+        d.hasLocalFile is bool &&
+        isStr(d.textPreview, 0, 15000) &&
+        isStr(d.objectives, 0, 1500) &&
+        isStr(d.notes, 0, 1000) &&
+        isValidStringArray(d.tags, 10) &&
+        isStr(d.linkedMpiId, 0, 128) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidMpiModule(d) {
+      return d.keys().hasAll(['ownerId', 'title', 'subject', 'className', 'classId', 'rppId', 'description', 'themeColor', 'slideCount', 'presentationCount', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly(['ownerId', 'title', 'subject', 'className', 'classId', 'rppId', 'description', 'themeColor', 'slideCount', 'presentationCount', 'createdAt', 'updatedAt']) &&
+        d.ownerId == request.auth.uid &&
+        isValidId(d.ownerId) &&
+        isStr(d.title, 1, 160) &&
+        isStr(d.subject, 1, 100) &&
+        isStr(d.className, 0, 80) &&
+        isStr(d.classId, 0, 128) &&
+        isStr(d.rppId, 0, 128) &&
+        isStr(d.description, 0, 500) &&
+        d.themeColor in ['teal', 'indigo', 'amber', 'rose'] &&
+        isIntRange(d.slideCount, 0, 60) &&
+        isIntRange(d.presentationCount, 0, 100000) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidMpiSlide(d, mpiId) {
+      return d.keys().hasAll(['ownerId', 'mpiId', 'order', 'type', 'title', 'content', 'callout', 'options', 'correctAnswer', 'explanation', 'flashFront', 'flashBack', 'timerSec', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly(['ownerId', 'mpiId', 'order', 'type', 'title', 'content', 'callout', 'options', 'correctAnswer', 'explanation', 'flashFront', 'flashBack', 'timerSec', 'createdAt', 'updatedAt']) &&
+        d.ownerId == request.auth.uid &&
+        d.mpiId == mpiId &&
+        isValidId(d.mpiId) &&
+        isIntRange(d.order, 0, 100) &&
+        d.type in ['materi', 'kuis', 'flashcard', 'benar_salah', 'diskusi'] &&
+        isStr(d.title, 1, 180) &&
+        isStr(d.content, 0, 2000) &&
+        isStr(d.callout, 0, 500) &&
+        isValidStringArray(d.options, 6) &&
+        isStr(d.correctAnswer, 0, 200) &&
+        isStr(d.explanation, 0, 800) &&
+        isStr(d.flashFront, 0, 400) &&
+        isStr(d.flashBack, 0, 800) &&
+        isIntRange(d.timerSec, 0, 3600) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceRecord(d) {
+      return d.keys().hasAll(['ownerId', 'classId', 'className', 'date', 'studentId', 'studentName', 'status', 'note', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly(['ownerId', 'classId', 'className', 'date', 'studentId', 'studentName', 'status', 'note', 'createdAt', 'updatedAt']) &&
+        d.ownerId == request.auth.uid &&
+        isValidId(d.classId) &&
+        isStr(d.className, 0, 80) &&
+        isDateStr(d.date) &&
+        isValidId(d.studentId) &&
+        isStr(d.studentName, 1, 120) &&
+        d.status in ['Hadir', 'Izin', 'Sakit', 'Alpha'] &&
+        isStr(d.note, 0, 240) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidGradeEntry(d) {
+      return d.keys().hasAll(['ownerId', 'classId', 'className', 'studentId', 'studentName', 'subject', 'category', 'title', 'score', 'kkm', 'date', 'note', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly(['ownerId', 'classId', 'className', 'studentId', 'studentName', 'subject', 'category', 'title', 'score', 'kkm', 'date', 'note', 'createdAt', 'updatedAt']) &&
+        d.ownerId == request.auth.uid &&
+        isValidId(d.classId) &&
+        isStr(d.className, 0, 80) &&
+        isStr(d.studentId, 0, 128) &&
+        isStr(d.studentName, 1, 120) &&
+        isStr(d.subject, 1, 100) &&
+        d.category in ['Tugas', 'Kuis', 'UH', 'UTS', 'UAS', 'Proyek'] &&
+        isStr(d.title, 1, 120) &&
+        isNumRange(d.score, 0, 100) &&
+        isNumRange(d.kkm, 0, 100) &&
+        isDateStr(d.date) &&
+        isStr(d.note, 0, 300) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(d) {
+      return d.keys().hasAll(['ownerId', 'date', 'classId', 'className', 'subject', 'topic', 'rppId', 'rppTitle', 'presentCount', 'absentCount', 'reflection', 'followUp', 'status', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly(['ownerId', 'date', 'classId', 'className', 'subject', 'topic', 'rppId', 'rppTitle', 'presentCount', 'absentCount', 'reflection', 'followUp', 'status', 'createdAt', 'updatedAt']) &&
+        d.ownerId == request.auth.uid &&
+        isDateStr(d.date) &&
+        isStr(d.classId, 0, 128) &&
+        isStr(d.className, 1, 80) &&
+        isStr(d.subject, 1, 100) &&
+        isStr(d.topic, 1, 200) &&
+        isStr(d.rppId, 0, 128) &&
+        isStr(d.rppTitle, 0, 160) &&
+        isIntRange(d.presentCount, 0, 500) &&
+        isIntRange(d.absentCount, 0, 500) &&
+        isStr(d.reflection, 0, 1200) &&
+        isStr(d.followUp, 0, 600) &&
+        d.status in ['Terlaksana', 'Tertunda'] &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidScheduleItem(d) {
+      return d.keys().hasAll(['ownerId', 'day', 'startTime', 'endTime', 'classId', 'className', 'subject', 'room', 'notes', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly(['ownerId', 'day', 'startTime', 'endTime', 'classId', 'className', 'subject', 'room', 'notes', 'createdAt', 'updatedAt']) &&
+        d.ownerId == request.auth.uid &&
+        d.day in ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'] &&
+        isTimeStr(d.startTime) &&
+        isTimeStr(d.endTime) &&
+        isStr(d.classId, 0, 128) &&
+        isStr(d.className, 1, 80) &&
+        isStr(d.subject, 1, 100) &&
+        isStr(d.room, 0, 60) &&
+        isStr(d.notes, 0, 300) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    // ---------- Collection Rules ----------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid &&
+        isValidUserProfile(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'schoolName', 'nip', 'mainSubject', 'academicYear', 'bgTheme', 'bgSpeed', 'sampleLoaded', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    match /classes/{classId} {
+      allow get: if isSignedIn() && isValidId(classId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(classId) &&
+        isValidClassRoom(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(classId) &&
+        isValidClassRoom(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'subject', 'academicYear', 'room', 'description', 'studentCount', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(classId) && existing().ownerId == request.auth.uid;
+
+      match /students/{studentId} {
+        allow get: if isSignedIn() && isValidId(classId) && isValidId(studentId) &&
+          existing().ownerId == request.auth.uid && ownsParentClass(classId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid && ownsParentClass(classId);
+        allow create: if isVerifiedUser() && isValidId(classId) && isValidId(studentId) &&
+          isValidStudent(incoming(), classId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          ownsParentClass(classId);
+        allow update: if isVerifiedUser() && isValidId(classId) && isValidId(studentId) &&
+          isValidStudent(incoming(), classId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().classId == existing().classId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          ownsParentClass(classId) &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nis', 'gender', 'parentPhone', 'notes', 'updatedAt'])
+          );
+        allow delete: if isVerifiedUser() && isValidId(classId) && isValidId(studentId) &&
+          existing().ownerId == request.auth.uid && ownsParentClass(classId);
+      }
+    }
+
+    match /rppDocuments/{rppId} {
+      allow get: if isSignedIn() && isValidId(rppId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(rppId) &&
+        isValidRppDocument(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(rppId) &&
+        isValidRppDocument(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'className', 'classId', 'semester', 'academicYear', 'meetingCount', 'status', 'fileName', 'fileExt', 'fileType', 'fileSize', 'hasLocalFile', 'textPreview', 'objectives', 'notes', 'tags', 'linkedMpiId', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(rppId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /mpiModules/{mpiId} {
+      allow get: if isSignedIn() && isValidId(mpiId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(mpiId) &&
+        isValidMpiModule(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(mpiId) &&
+        isValidMpiModule(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'className', 'classId', 'rppId', 'description', 'themeColor', 'slideCount', 'presentationCount', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(mpiId) && existing().ownerId == request.auth.uid;
+
+      match /slides/{slideId} {
+        allow get: if isSignedIn() && isValidId(mpiId) && isValidId(slideId) &&
+          existing().ownerId == request.auth.uid && ownsParentMpi(mpiId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid && ownsParentMpi(mpiId);
+        allow create: if isVerifiedUser() && isValidId(mpiId) && isValidId(slideId) &&
+          isValidMpiSlide(incoming(), mpiId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          ownsParentMpi(mpiId);
+        allow update: if isVerifiedUser() && isValidId(mpiId) && isValidId(slideId) &&
+          isValidMpiSlide(incoming(), mpiId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().mpiId == existing().mpiId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          ownsParentMpi(mpiId) &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['order', 'type', 'title', 'content', 'callout', 'options', 'correctAnswer', 'explanation', 'flashFront', 'flashBack', 'timerSec', 'updatedAt'])
+          );
+        allow delete: if isVerifiedUser() && isValidId(mpiId) && isValidId(slideId) &&
+          existing().ownerId == request.auth.uid && ownsParentMpi(mpiId);
+      }
+    }
+
+    match /attendanceRecords/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(recordId) &&
+        isValidAttendanceRecord(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ownsParentClass(incoming().classId);
+      allow update: if isVerifiedUser() && isValidId(recordId) &&
+        isValidAttendanceRecord(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().classId == existing().classId &&
+        incoming().studentId == existing().studentId &&
+        incoming().date == existing().date &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['className', 'studentName', 'status', 'note', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(recordId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /grades/{gradeId} {
+      allow get: if isSignedIn() && isValidId(gradeId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(gradeId) &&
+        isValidGradeEntry(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ownsParentClass(incoming().classId);
+      allow update: if isVerifiedUser() && isValidId(gradeId) &&
+        isValidGradeEntry(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['classId', 'className', 'studentId', 'studentName', 'subject', 'category', 'title', 'score', 'kkm', 'date', 'note', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(gradeId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /journals/{journalId} {
+      allow get: if isSignedIn() && isValidId(journalId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(journalId) &&
+        isValidJournalEntry(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(journalId) &&
+        isValidJournalEntry(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['date', 'classId', 'className', 'subject', 'topic', 'rppId', 'rppTitle', 'presentCount', 'absentCount', 'reflection', 'followUp', 'status', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(journalId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /schedules/{scheduleId} {
+      allow get: if isSignedIn() && isValidId(scheduleId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(scheduleId) &&
+        isValidScheduleItem(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(scheduleId) &&
+        isValidScheduleItem(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['day', 'startTime', 'endTime', 'classId', 'className', 'subject', 'room', 'notes', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(scheduleId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}
